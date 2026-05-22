@@ -1,0 +1,34 @@
+
+
+services:
+  jenkins:
+    build: .  # Uses the Dockerfile in the current directory
+    container_name: jenkins_server
+    restart: unless-stopped
+    privileged: true # Required for Docker-in-Docker operations in some setups
+    user: root # Avoids "Permission Denied" errors on the Docker Socket for students
+    ports:
+      - "8081:8080"   # Web UI
+      - "50000:50000" # Agent communication
+    volumes:
+      # 1. Persist Jenkins Data (Plugins, Jobs, Users)
+      - jenkins_home:/var/jenkins_home
+      
+      # 2. The "Docker Bridge" (Crucial for DevOps)
+      # This allows the Jenkins container to use the HOST's Docker engine
+      - /var/run/docker.sock:/var/run/docker.sock
+      
+      # 3. (Optional) Mount Host Maven Repo to speed up builds (caching)
+      # - ~/.m2:/root/.m2
+    environment:
+      # Prevent Jenkins from eating all your RAM
+      - JAVA_OPTS=-Xmx2048m -Djava.awt.headless=true
+    networks:
+      - devops-net
+
+volumes:
+  jenkins_home:
+
+networks:
+  devops-net:
+    driver: bridge
